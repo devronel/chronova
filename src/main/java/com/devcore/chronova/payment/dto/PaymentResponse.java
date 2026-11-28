@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 import com.devcore.chronova.payment.enums.PaymentStatus;
 
-public record PaymentCreateResponse(
+public record PaymentResponse(
   String id,
   PaymentStatus status,
   Long amount,

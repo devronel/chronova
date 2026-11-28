@@ -11,8 +11,8 @@ import com.devcore.chronova.exception.IdempotencyConflictException;
 import com.devcore.chronova.exception.ResourceNotFoundException;
 import com.devcore.chronova.merchant.model.Merchant;
 import com.devcore.chronova.merchant.repository.MerchantRepository;
-import com.devcore.chronova.payment.dto.PaymentCreateResponse;
 import com.devcore.chronova.payment.dto.PaymentRequest;
+import com.devcore.chronova.payment.dto.PaymentResponse;
 import com.devcore.chronova.payment.enums.PaymentStatus;
 import com.devcore.chronova.payment.model.Payment;
 import com.devcore.chronova.payment.repository.PaymentRepository;
@@ -42,7 +42,20 @@ public class PaymentService {
   }
 
 
-  public PaymentCreateResponse create(Long merchantId, String idempotencyKey, PaymentRequest payload){
+  /**
+   * Create or Fetch Payment
+   * 
+   * This includes checking of idempotency key and return the existing payment.
+   * Hash the request body using SHA-256.
+   * 
+   * @param merchantId
+   * @param idempotencyKey of the client per transaction to avoid duplicate payment in the same transaction
+   * @param payload contains required fields from client
+   * @return payment information that need by client
+   * @throws ResourceNotFoundException if no merchant found by merchant id
+   * @throws IdempotencyConflictException if idempotency key already used
+   */
+  public PaymentResponse create(Long merchantId, String idempotencyKey, PaymentRequest payload){
 
     Merchant merchant = merchantRepository.findById(merchantId)
       .orElseThrow(() -> new ResourceNotFoundException("Merchant not found."));
@@ -63,8 +76,6 @@ public class PaymentService {
         
         Payment old = existing.get();
 
-        System.out.println(requestHash.equals(old.getRequestHash()));
-        
         if(!requestHash.equals(old.getRequestHash())){
           throw new IdempotencyConflictException("Idempotency-Key was already used with different request data.");
         }
@@ -97,6 +108,25 @@ public class PaymentService {
   }
 
 
+  /**
+   * Find payment by merchant id and payment public id
+   * 
+   * @param merchantId
+   * @param publicId
+   * @return payment details
+   * @throws ResourceNotFoundException if no paymnt found
+   */
+  public PaymentResponse find(Long merchantId, String publicId){
+    
+    Payment payment = paymentRepository.findByPublicIdAndMerchantId(publicId, merchantId)
+      .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+    return toResponse(payment);
+    
+  }
+
+
+  // Calculate the expiration of payment
   private Instant calculateExpiry(Integer requestedMinutes) {
     int minutes = (requestedMinutes == null) ? DEFAULT_EXPIRY_MINUTES : requestedMinutes;
 
@@ -108,8 +138,8 @@ public class PaymentService {
   }
 
 
-  private PaymentCreateResponse toResponse(Payment payment){
-    return new PaymentCreateResponse(
+  private PaymentResponse toResponse(Payment payment){
+    return new PaymentResponse(
       payment.getPublicId(),
       payment.getStatus(),
       payment.getAmount(),
@@ -135,6 +165,7 @@ public class PaymentService {
   }
 
 
+  // Hash the data using SHA-256
   private String hashRequest(PaymentRequest payload) {
     String canonical = String.join("|",
       String.valueOf(payload.amount()),
