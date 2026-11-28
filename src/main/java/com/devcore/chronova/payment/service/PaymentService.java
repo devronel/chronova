@@ -1,0 +1,150 @@
+package com.devcore.chronova.payment.service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
+import com.devcore.chronova.exception.IdempotencyConflictException;
+import com.devcore.chronova.exception.ResourceNotFoundException;
+import com.devcore.chronova.merchant.model.Merchant;
+import com.devcore.chronova.merchant.repository.MerchantRepository;
+import com.devcore.chronova.payment.dto.PaymentCreateResponse;
+import com.devcore.chronova.payment.dto.PaymentRequest;
+import com.devcore.chronova.payment.enums.PaymentStatus;
+import com.devcore.chronova.payment.model.Payment;
+import com.devcore.chronova.payment.repository.PaymentRepository;
+import com.devcore.chronova.shared.ApiKeyGenerator;
+
+import jakarta.validation.ValidationException;
+
+@Service
+public class PaymentService {
+
+  private static final int DEFAULT_EXPIRY_MINUTES = 30;
+  private static final int MIN_EXPIRY_MINUTES = 5;
+  private static final int MAX_EXPIRY_MINUTES = 1440;
+
+  private final PaymentRepository paymentRepository;
+  private final MerchantRepository merchantRepository;
+  private final Clock clock;
+
+  public PaymentService(
+    PaymentRepository paymentRepository, 
+    MerchantRepository merchantRepository,
+    Clock clock
+  ){
+    this.paymentRepository = paymentRepository;
+    this.merchantRepository = merchantRepository;
+    this.clock = clock;
+  }
+
+
+  public PaymentCreateResponse create(Long merchantId, String idempotencyKey, PaymentRequest payload){
+
+    Merchant merchant = merchantRepository.findById(merchantId)
+      .orElseThrow(() -> new ResourceNotFoundException("Merchant not found."));
+
+    String idemKey = clean(idempotencyKey);
+
+    if(idemKey != null && idemKey.length() > 255){
+      throw new ValidationException("Idempotency-Key must be at most 255 characters.");
+    }
+
+    String requestHash = hashRequest(payload);
+
+    if(idemKey != null){
+      
+      Optional<Payment> existing = paymentRepository.findByMerchantIdAndIdempotencyKey(merchant.getId(), idempotencyKey);
+
+      if(existing.isPresent()){
+        
+        Payment old = existing.get();
+
+        System.out.println(requestHash.equals(old.getRequestHash()));
+        
+        if(!requestHash.equals(old.getRequestHash())){
+          throw new IdempotencyConflictException("Idempotency-Key was already used with different request data.");
+        }
+
+        return toResponse(old);
+      }
+
+    }
+
+    Payment newPayment = new Payment();
+    newPayment.setMerchant(merchant);
+    newPayment.setAmount(payload.amount());
+    newPayment.setCurrency(payload.currency());
+    newPayment.setSuccessUrl(payload.successUrl());
+    newPayment.setCancelUrl(clean(payload.cancelUrl()));
+    newPayment.setDescription(clean(payload.description()));
+    newPayment.setReference(clean(payload.reference()));
+    if(idemKey != null){
+      newPayment.setIdempotencyKey(idemKey);
+      newPayment.setRequestHash(requestHash);
+    }
+    newPayment.setPublicId("pay_" + ApiKeyGenerator.generateKey());
+    newPayment.setStatus(PaymentStatus.PENDING);
+    newPayment.setExpiresAt(calculateExpiry(payload.expiresInMinutes()));
+
+    Payment addedPayment = paymentRepository.save(newPayment);
+
+    return toResponse(addedPayment);
+
+  }
+
+
+  private Instant calculateExpiry(Integer requestedMinutes) {
+    int minutes = (requestedMinutes == null) ? DEFAULT_EXPIRY_MINUTES : requestedMinutes;
+
+    if (minutes < MIN_EXPIRY_MINUTES || minutes > MAX_EXPIRY_MINUTES) {
+      throw new ValidationException("expires_in_minutes must be between " + MIN_EXPIRY_MINUTES + " and " + MAX_EXPIRY_MINUTES);
+    }
+
+    return Instant.now(clock).plus(Duration.ofMinutes(minutes));
+  }
+
+
+  private PaymentCreateResponse toResponse(Payment payment){
+    return new PaymentCreateResponse(
+      payment.getPublicId(),
+      payment.getStatus(),
+      payment.getAmount(),
+      payment.getCurrency(),
+      "http://localhost:8080/checkout/" + payment.getPublicId(),
+      payment.getSuccessUrl(),
+      payment.getCancelUrl(),
+      payment.getDescription(),
+      payment.getReference(),
+      payment.getCardLast4(),
+      payment.getCardBrand(),
+      payment.getFailureReason(),
+      payment.getExpiresAt(),
+      payment.getPaidAt(),
+      payment.getCreatedAt(),
+      payment.getUpdatedAt()
+    );
+  }
+
+
+  private static String clean(String value) {
+    return (value == null || value.isBlank()) ? null : value.trim();
+  }
+
+
+  private String hashRequest(PaymentRequest payload) {
+    String canonical = String.join("|",
+      String.valueOf(payload.amount()),
+      payload.currency().toUpperCase(),
+      String.valueOf(clean(payload.successUrl())),
+      String.valueOf(clean(payload.cancelUrl())),
+      String.valueOf(clean(payload.description())),
+      String.valueOf(clean(payload.reference())),
+      String.valueOf(payload.expiresInMinutes()));
+
+    return ApiKeyGenerator.sha256(canonical);
+  }
+}
