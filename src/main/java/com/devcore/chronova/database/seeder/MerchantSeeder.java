@@ -1,6 +1,6 @@
 package com.devcore.chronova.database.seeder;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
@@ -46,7 +46,7 @@ public class MerchantSeeder implements CommandLineRunner {
     User user = new User();
     user.setName("chronova");
     user.setEmail("chronova@email.com");
-    user.setEmailVerifiedAt(LocalDateTime.now());
+    user.setEmailVerifiedAt(Instant.now());
     user.setPassword(passwordEncoder.encode("password"));
     user.setStatus(UserStatus.ACTIVE);
 

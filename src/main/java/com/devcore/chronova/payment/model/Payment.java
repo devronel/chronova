@@ -1,7 +1,6 @@
 package com.devcore.chronova.payment.model;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 import com.devcore.chronova.merchant.model.Merchant;
 import com.devcore.chronova.payment.enums.PaymentStatus;
@@ -75,7 +74,7 @@ public class Payment extends BaseEntity {
   private Instant expiresAt;
 
   @Column(name = "paid_at")
-  private LocalDateTime paidAt;
+  private Instant paidAt;
 
   // Constructor
   public Payment(){}
@@ -128,7 +127,7 @@ public class Payment extends BaseEntity {
   public Instant getExpiresAt(){ return expiresAt; }
   public void setExpiresAt(Instant expiresAt){ this.expiresAt = expiresAt; }
   
-  public LocalDateTime getPaidAt(){ return paidAt; }
-  public void setPaidAt(LocalDateTime paidAt){ this.paidAt = paidAt; }
+  public Instant getPaidAt(){ return paidAt; }
+  public void setPaidAt(Instant paidAt){ this.paidAt = paidAt; }
   
 }

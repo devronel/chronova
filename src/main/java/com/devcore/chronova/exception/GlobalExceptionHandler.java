@@ -101,4 +101,34 @@ public class GlobalExceptionHandler {
     return ResponseEntity.unprocessableContent().body(body);
   }
 
+
+  @ExceptionHandler(PaymentNotPayableException.class)
+  public ResponseEntity<Map<String, Object>> handleNotPayable(PaymentNotPayableException ex) {
+
+    log.warn("payment_not_payable", ex);
+
+    Map<String, Object> body = new HashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.CONFLICT.value());
+    body.put("type", "payment_not_payable");
+    body.put("message", ex.getMessage());
+
+    return ResponseEntity.status(HttpStatus.CONFLICT) .body(body);
+  }
+
+
+  @ExceptionHandler(PaymentExpiredException.class)
+  public ResponseEntity<Map<String, Object>> handlePaymentExpired(PaymentExpiredException ex) {
+
+    log.warn("payment_expired", ex);
+
+    Map<String, Object> body = new HashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.GONE.value());
+    body.put("type", "payment_expired");
+    body.put("message", ex.getMessage());
+
+    return ResponseEntity.status(HttpStatus.GONE).body(body);
+  }
+
 }

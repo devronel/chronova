@@ -1,7 +1,6 @@
 package com.devcore.chronova.payment.dto;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 import com.devcore.chronova.payment.enums.PaymentStatus;
 
@@ -19,7 +18,7 @@ public record PaymentResponse(
   String cardBrand,
   String failureReason,
   Instant expiresAt,
-  LocalDateTime paidAt,
-  LocalDateTime createdAt,
-  LocalDateTime updatedAt
+  Instant paidAt,
+  Instant createdAt,
+  Instant updatedAt
 ) {}

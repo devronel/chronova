@@ -31,6 +31,8 @@ spring:
         default_catalog: chronova
   flyway:
     enabled: true
+  thymeleaf:
+    cache: false
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT}

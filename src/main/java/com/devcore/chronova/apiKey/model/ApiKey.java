@@ -1,6 +1,6 @@
 package com.devcore.chronova.apiKey.model;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import com.devcore.chronova.merchant.model.Merchant;
 import com.devcore.chronova.shared.BaseEntity;
@@ -37,10 +37,10 @@ public class ApiKey extends BaseEntity {
   private String last4;
 
   @Column(name = "revoked_at")
-  private LocalDateTime revokedAt;
+  private Instant revokedAt;
 
   @Column(name = "last_used_at")
-  private LocalDateTime lastUsedAt;
+  private Instant lastUsedAt;
 
   // Constructor
   public ApiKey(){}
@@ -60,10 +60,10 @@ public class ApiKey extends BaseEntity {
   public String getLast4(){ return last4; }
   public void setLast4(String last4){ this.last4 = last4; }
 
-  public LocalDateTime getRevokedAt(){ return revokedAt; }
-  public void setRevokedAt(LocalDateTime revokedAt){ this.revokedAt = revokedAt; }
+  public Instant getRevokedAt(){ return revokedAt; }
+  public void setRevokedAt(Instant revokedAt){ this.revokedAt = revokedAt; }
 
-  public LocalDateTime getLastUsedAt(){ return lastUsedAt; }
-  public void setLastUsedAt(LocalDateTime lastUsedAt){ this.lastUsedAt = lastUsedAt; }
+  public Instant getLastUsedAt(){ return lastUsedAt; }
+  public void setLastUsedAt(Instant lastUsedAt){ this.lastUsedAt = lastUsedAt; }
 
 }

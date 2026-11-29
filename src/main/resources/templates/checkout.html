@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Chronova Checkout</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body>
+    <div class="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-10">
+        <main class="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+            <div class="mb-6 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                <p class="font-semibold">TEST MODE</p>
+                <p class="mt-0.5">No real payment will be made. Use test cards only.</p>
+            </div>
+
+            <section class="mb-6 border-b border-gray-200 pb-6">
+                <h1 class="text-lg font-semibold text-gray-900" th:text="${merchantName}"></h1>
+                <p class="mt-1 text-sm text-gray-500" th:if="${reference != null}" th:text="'Reference: ' + ${reference}"></p>
+                <p class="mt-1 text-sm text-gray-500" th:if="${description != null}" th:text="${description}"></p>
+                <p class="mt-4 text-3xl font-bold tracking-tight text-gray-900" th:text="${amount}"></p>
+            </section>
+
+            <form>
+                <div class="space-y-5">
+                    <div>
+                        <label for="card-number" class="block text-sm font-medium text-gray-700">Card number</label>
+                        <input id="card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="4242 4242 4242 4242" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                        <p class="mt-1 text-xs text-red-600">Invalid card number</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="expiry" class="block text-sm font-medium text-gray-700">Expiry</label>
+                            <input id="expiry" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                            <p class="mt-1 text-xs text-red-600">Invalid expiry</p>
+                        </div>
+
+                        <div>
+                            <label for="cvc" class="block text-sm font-medium text-gray-700">CVC</label>
+                            <input id="cvc" type="text" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+                            <p class="mt-1 text-xs text-red-600">Invalid CVC</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Card declined</div>
+
+                <button type="button" class="mt-6 w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Pay ₱100.00</button>
+            </form>
+
+            <p class="mt-6 text-center text-xs text-gray-500">Powered by Chronova</p>
+        </main>
+    </div>
+</body>
+</html>

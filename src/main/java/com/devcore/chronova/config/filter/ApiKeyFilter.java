@@ -18,7 +18,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-@Component
+
 public class ApiKeyFilter extends OncePerRequestFilter {
 
   private final ApiKeyService apiKeyService;

@@ -59,8 +59,9 @@ public class SecurityConfig {
   }
 
   @Bean @Order(2)
-  SecurityFilterChain checkoutChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain checkoutChain(HttpSecurity http) throws Exception {
     http.securityMatcher("/checkout/**")
+      .csrf(csrf -> csrf.disable())
       .authorizeHttpRequests(a -> a.anyRequest().permitAll());
     return http.build();
   }
