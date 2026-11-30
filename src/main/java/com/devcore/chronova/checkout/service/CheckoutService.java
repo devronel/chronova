@@ -77,7 +77,7 @@ public class CheckoutService {
     }
 
     // Save the update payment
-    int updated=  paymentRepository.markSucceeded(
+    int updated = paymentRepository.markSucceeded(
       payment.getId(), 
       Instant.now(), 
       digits.substring(digits.length() - 4),

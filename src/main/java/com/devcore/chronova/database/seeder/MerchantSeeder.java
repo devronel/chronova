@@ -16,6 +16,7 @@ import com.devcore.chronova.shared.ApiKeyGenerator;
 import com.devcore.chronova.user.enums.UserStatus;
 import com.devcore.chronova.user.model.User;
 import com.devcore.chronova.user.repository.UserRepository;
+import com.devcore.chronova.webhook.WebhookSecret;
 
 @Component
 public class MerchantSeeder implements CommandLineRunner {
@@ -54,10 +55,16 @@ public class MerchantSeeder implements CommandLineRunner {
 
     // Create merchant account
     Merchant merchant = new Merchant();
-    String webhookSecret = "whk_" + ApiKeyGenerator.generateKey();
+    String webhookSecret = WebhookSecret.generateMerchantWebhookKey();
+    String encryptWebhookSecret = null;
+    try {
+      encryptWebhookSecret = WebhookSecret.encryptWebhookSecret(webhookSecret);
+    } catch (Exception e) {
+      System.out.println(e.getMessage());
+    }
     merchant.setUser(user);
     merchant.setName("kartify_store");
-    merchant.setWebhookSecret(ApiKeyGenerator.sha256(webhookSecret));
+    merchant.setWebhookSecret(encryptWebhookSecret);
     
     merchantRepository.save(merchant);
 
