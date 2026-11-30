@@ -1,6 +1,7 @@
 package com.devcore.chronova.webhook.model;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import com.devcore.chronova.payment.model.Payment;
 import com.devcore.chronova.shared.BaseEntity;
@@ -94,4 +95,13 @@ public class WebhookDelivery extends BaseEntity {
 
   public Instant getDeliveredAt(){ return deliveredAt; }
   public void setDeliveredAt(Instant deliveredAt){ this.deliveredAt = deliveredAt; }
+
+  // Helper
+  public void scheduleRetry() {
+    this.attempts++;
+
+    long delayMinutes = (long) Math.pow(2, this.attempts - 1);
+
+    this.nextRetryAt = Instant.now() .plus(delayMinutes, ChronoUnit.MINUTES);
+  }
 }

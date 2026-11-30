@@ -20,6 +20,7 @@ import com.devcore.chronova.webhook.enums.WebhookEventType;
 import com.devcore.chronova.webhook.enums.WebhookStatus;
 import com.devcore.chronova.webhook.model.WebhookDelivery;
 import com.devcore.chronova.webhook.repository.WebhookRepository;
+import com.devcore.chronova.webhook.service.WebhookService;
 
 import jakarta.validation.ValidationException;
 import tools.jackson.databind.ObjectMapper;
@@ -31,15 +32,18 @@ public class CheckoutService {
   private final ObjectMapper objectMapper;
   public final PaymentRepository paymentRepository;
   public final WebhookRepository webhookRepository;
+  public final WebhookService webhookService;
 
   public CheckoutService(
     ObjectMapper objectMapper,
     PaymentRepository paymentRepository,
-    WebhookRepository webhookRepository
+    WebhookRepository webhookRepository,
+    WebhookService webhookService
   ){
     this.objectMapper = objectMapper;
     this.paymentRepository = paymentRepository;
     this.webhookRepository = webhookRepository;
+    this.webhookService = webhookService;
   }
 
   @Transactional
@@ -91,18 +95,25 @@ public class CheckoutService {
 
     Payment fresh = paymentRepository.findById(payment.getId()).orElseThrow();
 
-    String webhookKey = "evt_" + ApiKeyGenerator.generateKey();
+    // Create and dispatch a webhook data to merchant
+    if(payment.getMercant().getWebhookUrl() != null){
+      String webhookKey = "evt_" + ApiKeyGenerator.generateKey();
+  
+      WebhookDelivery delivery = new WebhookDelivery();
+      delivery.setPayment(fresh);
+      delivery.setPublicId(webhookKey);
+      delivery.setEventType(WebhookEventType.PAYMENT_SUCCEEDED);
+      delivery.setPayload(buildPayload(fresh, WebhookEventType.PAYMENT_SUCCEEDED, webhookKey));
+      delivery.setStatus(WebhookStatus.PENDING);
+      delivery.setAttempts(0);
+      delivery.setNextRetryAt(Instant.now());
+  
+      WebhookDelivery saved = webhookRepository.save(delivery);
+  
+      // Dispatch webhook
+      webhookService.dispatchWebhook(saved.getId());
+    }
 
-    WebhookDelivery delivery = new WebhookDelivery();
-    delivery.setPayment(fresh);
-    delivery.setPublicId(webhookKey);
-    delivery.setEventType(WebhookEventType.PAYMENT_SUCCEEDED);
-    delivery.setPayload(buildPayload(fresh, WebhookEventType.PAYMENT_SUCCEEDED, webhookKey));
-    delivery.setStatus(WebhookStatus.PENDING);
-    delivery.setAttempts(0);
-    delivery.setNextRetryAt(Instant.now());
-
-    webhookRepository.save(delivery);
 
     return "Pass -> " + payment.getPublicId();
 
