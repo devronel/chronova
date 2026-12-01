@@ -2,6 +2,7 @@ package com.devcore.chronova.checkout.controller;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.Instant;
 import java.util.Currency;
 import java.util.Locale;
 
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.devcore.chronova.exception.ResourceNotFoundException;
+import com.devcore.chronova.payment.enums.PaymentStatus;
 import com.devcore.chronova.payment.model.Payment;
 import com.devcore.chronova.payment.repository.PaymentRepository;
 
@@ -40,10 +42,13 @@ public class CheckoutPageController {
     NumberFormat formatter = NumberFormat.getCurrencyInstance(Locale.of("en", "PH"));
     formatter.setCurrency(Currency.getInstance(code));
 
+    model.addAttribute("publicId", payment.getPublicId());
     model.addAttribute("amount", formatter.format(actualAmount));
     model.addAttribute("merchantName", payment.getMercant().getName());
     model.addAttribute("reference", payment.getReference());
     model.addAttribute("description", payment.getDescription());
+    model.addAttribute("isPaid", payment.getStatus() == PaymentStatus.SUCCEEDED);
+    model.addAttribute("isExpired", !payment.getExpiresAt().isAfter(Instant.now()));
 
     return "checkout";
   }

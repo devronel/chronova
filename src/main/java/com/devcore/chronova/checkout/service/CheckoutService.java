@@ -96,7 +96,7 @@ public class CheckoutService {
     Payment fresh = paymentRepository.findById(payment.getId()).orElseThrow();
 
     // Create and dispatch a webhook data to merchant
-    if(payment.getMercant().getWebhookUrl() != null){
+    if(fresh.getMercant().getWebhookUrl() != null){
       String webhookKey = "evt_" + ApiKeyGenerator.generateKey();
   
       WebhookDelivery delivery = new WebhookDelivery();

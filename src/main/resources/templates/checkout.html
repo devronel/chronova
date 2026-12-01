@@ -20,36 +20,136 @@
                 <p class="mt-4 text-3xl font-bold tracking-tight text-gray-900" th:text="${amount}"></p>
             </section>
 
-            <form>
+            <form th:if="${!isPaid}">
                 <div class="space-y-5">
                     <div>
                         <label for="card-number" class="block text-sm font-medium text-gray-700">Card number</label>
                         <input id="card-number" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="4242 4242 4242 4242" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-                        <p class="mt-1 text-xs text-red-600">Invalid card number</p>
+                        <p id="cardNumberError" class="mt-1 text-xs text-red-600"></p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label for="expiry" class="block text-sm font-medium text-gray-700">Expiry</label>
                             <input id="expiry" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/YY" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-                            <p class="mt-1 text-xs text-red-600">Invalid expiry</p>
+                            <p id="cardExpiryError" class="mt-1 text-xs text-red-600"></p>
                         </div>
 
                         <div>
                             <label for="cvc" class="block text-sm font-medium text-gray-700">CVC</label>
                             <input id="cvc" type="text" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-                            <p class="mt-1 text-xs text-red-600">Invalid CVC</p>
+                            <p id="cardCvcError" class="mt-1 text-xs text-red-600"></p>
                         </div>
+                        <input type="hidden" id="publicId" th:value="${publicId}" />
                     </div>
                 </div>
 
-                <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Card declined</div>
-
-                <button type="button" class="mt-6 w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">Pay ₱100.00</button>
+                <div id="cardAlertError"></div>
+                
+                <button id="pay-success-btn" type="button" th:text="'Pay ' + ${amount}" class="cursor-pointer mt-6 w-full rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"></button>
             </form>
+
+           <div th:if="${isPaid}" class="flex w-full items-center justify-between rounded-xl border border-green-200 bg-green-50 p-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+                        <svg class="h-5 w-5 text-green-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-green-800">Payment Successful</p>
+                        <p class="text-sm text-green-600">Your payment has been completed.</p>
+                    </div>
+                </div>
+
+                <span class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    PAID
+                </span>
+            </div>
+
+            <div th:if="${!isPaid && isExpired}" class="flex w-full items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+                        <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-semibold text-red-800">Payment Expired</p>
+                        <p class="text-sm text-red-600">This payment link has expired.</p>
+                    </div>
+                </div>
+
+                <span class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
+                    EXPIRED
+                </span>
+            </div>
 
             <p class="mt-6 text-center text-xs text-gray-500">Powered by Chronova</p>
         </main>
     </div>
+
+    <script th:inline="javascript">
+        const publicIdInput = document.querySelector("#publicId")
+        const cardNumberInput = document.querySelector("#card-number")
+        const cardExpiryInput = document.querySelector("#expiry")
+        const cardCvcInput = document.querySelector("#cvc")
+        const paySuccessButton = document.querySelector("#pay-success-btn")
+
+        const cardNumberError = document.querySelector("#cardNumberError")
+        const cardExpiryError = document.querySelector("#cardExpiryError")
+        const cardCvcError =  document.querySelector("#cardCvcError")
+        const cardAlertError = document.querySelector("#cardAlertError")
+
+        paySuccessButton.addEventListener("click", async () => {
+
+            cardNumberError.textContent = ""
+            cardExpiryError.textContent = ""
+            cardCvcError.textContent = ""
+            cardAlertError.innerHTML = ""
+
+            try {
+                const response = await fetch(`/checkout/${publicIdInput.value}/pay`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        cardNumber: cardNumberInput.value,
+                        expiry: cardExpiryInput.value,
+                        cvc: cardCvcInput.value
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    try {
+                        const errorJson = JSON.parse(errorText);
+                        if(errorJson.message === "validation_error" && response.status === 422){
+                            console.log(errorJson.errors)
+                            cardNumberError.textContent = errorJson.errors.cardNumber
+                            cardExpiryError.textContent = errorJson.errors.expiry
+                            cardCvcError.textContent = errorJson.errors.cvc
+                        } else {
+                            cardAlertError.innerHTML = `<div class="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">${errorJson.message}</div>`
+                        }
+                    } catch {
+                        
+                    }
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                cardNumberInput.value = ""
+                cardExpiryInput.value = ""
+                cardCvcInput.value = ""
+
+            } catch (error) {
+                console.error("Something went' wrong.");
+            }
+        })
+
+    </script>
 </body>
 </html>
