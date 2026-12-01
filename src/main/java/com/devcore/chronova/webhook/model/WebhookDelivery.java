@@ -102,6 +102,6 @@ public class WebhookDelivery extends BaseEntity {
 
     long delayMinutes = (long) Math.pow(2, this.attempts - 1);
 
-    this.nextRetryAt = Instant.now() .plus(delayMinutes, ChronoUnit.MINUTES);
+    this.nextRetryAt = Instant.now().plus(delayMinutes, ChronoUnit.MINUTES);
   }
 }

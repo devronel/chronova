@@ -18,8 +18,6 @@ import com.devcore.chronova.webhook.enums.WebhookStatus;
 import com.devcore.chronova.webhook.model.WebhookDelivery;
 import com.devcore.chronova.webhook.repository.WebhookRepository;
 
-import tools.jackson.databind.ObjectMapper;
-
 @Service
 public class WebhookService {
 
@@ -27,18 +25,30 @@ public class WebhookService {
 
   private final RestClient restClient;
   private final WebhookRepository webhookRepository;
-  private final ObjectMapper objectMapper;
+  private final WebhookDeliveryClaimService webhookDeliveryClaimService;
 
   public WebhookService(
     RestClient restClient, 
     WebhookRepository webhookRepository,
-    ObjectMapper objectMapper
+    WebhookDeliveryClaimService webhookDeliveryClaimService
   ){
     this.restClient = restClient;
     this.webhookRepository = webhookRepository;
-    this.objectMapper = objectMapper;
+    this.webhookDeliveryClaimService = webhookDeliveryClaimService;
   }
 
+
+  /**
+   * Setup rest client for sending post request to the merchant
+   * 
+   * Include add header name called "X-Webhook-Signature" for signature.
+   * Ensure the content type is json
+   * 
+   * @param webhookUrl of merchant
+   * @param payload data of merchant including the payments, event type and etc.
+   * @param signature combination of merchant webhook secret and payload to generate HmacSha256
+   * @return boolean, true if success and false if fail
+   */
   public boolean sendWebhook(String webhookUrl, String payload, String signature){
     try {
       ResponseEntity<Void> response = restClient.post()
@@ -56,11 +66,27 @@ public class WebhookService {
   }
 
 
+  /**
+   * Dispatches a webhook delivery to the merchant.
+   * 
+   * Atomically claims the delivery by changing its status from PENDING
+   * to PROCESSING to prevent other workers from processing the same delivery.
+   * 
+   * After sending the webhook, updates its status based on the result.
+   * If delivery fails and retry attempts remain, schedules the next attempt.
+   * 
+   * @param id of webhook to be delivered
+   */
   @Async("taskExecutor")
   public void dispatchWebhook(Long id){
 
-    // 1. Fetch delivery with payment and merchant
-    WebhookDelivery webhook = webhookRepository.findById(id)
+    // Update the status first from pending to processing
+    if(!webhookDeliveryClaimService.toBeDelivered(id)){
+      return;
+    }
+
+    // Fetch delivery with payment and merchant
+    WebhookDelivery webhook = webhookRepository.findByIdWithPaymentAndMerchant(id)
       .orElseThrow(() -> new ResourceNotFoundException("Webhook delivery not found."));
 
     Payment payment = webhook.getPayment();
@@ -68,15 +94,15 @@ public class WebhookService {
 
     try {
 
-      // 2. Get merchant webhook URL and secret
+      // Get merchant webhook URL and secret
       String webhookUrl = merchant.getWebhookUrl();
       String webhookSecret = WebhookSecret.decryptWebhookSecret(merchant.getWebhookSecret());
       
-      // 3. Generate signature
+      // Generate signature
       String payload = webhook.getPayload();
       String signature = WebhookSecret.signPayloadHmacSha256(webhookSecret, payload);
 
-      // 4. Send webhook
+      // Send webhook
       boolean successful = sendWebhook(webhookUrl, payload, signature);
 
       if (successful) {
