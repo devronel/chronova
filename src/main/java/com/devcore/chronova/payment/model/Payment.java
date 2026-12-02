@@ -85,7 +85,7 @@ public class Payment extends BaseEntity {
   public String getPublicId(){ return publicId; }
   public void setPublicId(String publicId){ this.publicId = publicId; }
 
-  public Merchant getMercant(){ return merchant; }
+  public Merchant getMerchant(){ return merchant; }
   public void setMerchant(Merchant merchant){ this.merchant = merchant; }
 
   public Long getAmount(){ return amount; }

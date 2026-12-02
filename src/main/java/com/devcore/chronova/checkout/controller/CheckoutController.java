@@ -23,12 +23,20 @@ public class CheckoutController {
   }
 
   @PostMapping("/{id}/pay")
-  public ResponseEntity<String> pay(
+  public ResponseEntity<Void> pay(
     @PathVariable("id") String id, 
     @Valid @RequestBody CheckoutPayRequest request
   ){
-    String response = checkoutService.pay(id, request);
-    return ResponseEntity.ok(response);
+    checkoutService.pay(id, request);
+    return ResponseEntity.noContent().build();
+  }
+
+
+  @PostMapping("/{id}/failed")
+  public ResponseEntity<Void> failed(
+    @PathVariable("id") String id){
+    checkoutService.failed(id);
+    return ResponseEntity.noContent().build();
   }
 
 }

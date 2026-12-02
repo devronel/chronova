@@ -44,11 +44,12 @@ public class CheckoutPageController {
 
     model.addAttribute("publicId", payment.getPublicId());
     model.addAttribute("amount", formatter.format(actualAmount));
-    model.addAttribute("merchantName", payment.getMercant().getName());
+    model.addAttribute("merchantName", payment.getMerchant().getName());
     model.addAttribute("reference", payment.getReference());
     model.addAttribute("description", payment.getDescription());
     model.addAttribute("isPaid", payment.getStatus() == PaymentStatus.SUCCEEDED);
     model.addAttribute("isExpired", payment.getStatus() == PaymentStatus.EXPIRED);
+    model.addAttribute("isFailed", payment.getStatus() == PaymentStatus.FAILED);
 
     return "checkout";
   }

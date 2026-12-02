@@ -1,26 +1,26 @@
-package com.devcore.chronova.webhook.service;
+package com.devcore.chronova.webhook.jobs;
 
 import java.time.Instant;
 import java.util.List;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import com.devcore.chronova.webhook.enums.WebhookStatus;
 import com.devcore.chronova.webhook.model.WebhookDelivery;
 import com.devcore.chronova.webhook.repository.WebhookRepository;
+import com.devcore.chronova.webhook.service.WebhookDeliveryService;
 
-@Service
-public class WebhookSchedulerService {
+@Component
+public class WebhookDeliveryJob {
 
   private final WebhookRepository webhookRepository;
-  private final WebhookService webhookService;
+  private final WebhookDeliveryService webhookDeliveryService;
 
-  public WebhookSchedulerService(WebhookRepository webhookRepository, WebhookService webhookService){
+  public WebhookDeliveryJob(WebhookRepository webhookRepository, WebhookDeliveryService webhookDeliveryService){
     this.webhookRepository = webhookRepository;
-    this.webhookService = webhookService;
+    this.webhookDeliveryService = webhookDeliveryService;
   }
 
 
@@ -32,7 +32,7 @@ public class WebhookSchedulerService {
    */
   @Scheduled(fixedDelay = 30_000)
   public void dispatchPendingDeliveries(){
-    System.out.println("Scheduler executed: " + Instant.now());
+    System.out.println("Webhook worker is busy.");
     List<WebhookDelivery> pendingDeliveries = webhookRepository.findAllPendingDeliveries(
       List.of(WebhookStatus.PENDING, WebhookStatus.RETRYING), 
       Instant.now(),
@@ -40,7 +40,7 @@ public class WebhookSchedulerService {
     );
 
     for (WebhookDelivery webhookDelivery : pendingDeliveries) {
-      webhookService.dispatchWebhook(webhookDelivery.getId());
+      webhookDeliveryService.dispatchWebhook(webhookDelivery.getId());
     }
 
   }

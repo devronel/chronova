@@ -62,6 +62,9 @@ public class SecurityConfig {
   public SecurityFilterChain checkoutChain(HttpSecurity http) throws Exception {
     http.securityMatcher("/checkout/**")
       .csrf(csrf -> csrf.disable())
+      .formLogin(form -> form.disable())
+      .httpBasic(basic -> basic.disable())
+      .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
       .authorizeHttpRequests(a -> a.anyRequest().permitAll());
     return http.build();
   }

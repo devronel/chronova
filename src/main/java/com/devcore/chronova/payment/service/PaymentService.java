@@ -18,6 +18,8 @@ import com.devcore.chronova.payment.enums.PaymentStatus;
 import com.devcore.chronova.payment.model.Payment;
 import com.devcore.chronova.payment.repository.PaymentRepository;
 import com.devcore.chronova.shared.ApiKeyGenerator;
+import com.devcore.chronova.webhook.enums.WebhookEventType;
+import com.devcore.chronova.webhook.service.WebhookService;
 
 import jakarta.validation.ValidationException;
 
@@ -27,18 +29,21 @@ public class PaymentService {
   private static final int DEFAULT_EXPIRY_MINUTES = 30;
   private static final int MIN_EXPIRY_MINUTES = 5;
   private static final int MAX_EXPIRY_MINUTES = 1440;
-
+  
   private final PaymentRepository paymentRepository;
   private final MerchantRepository merchantRepository;
+  private final WebhookService webhookService;
   private final Clock clock;
 
   public PaymentService(
     PaymentRepository paymentRepository, 
     MerchantRepository merchantRepository,
+    WebhookService webhookService,
     Clock clock
   ){
     this.paymentRepository = paymentRepository;
     this.merchantRepository = merchantRepository;
+    this.webhookService = webhookService;
     this.clock = clock;
   }
 
@@ -113,7 +118,16 @@ public class PaymentService {
   @Transactional
   public void expire(Long paymentId){
     int updated = paymentRepository.markExpired(paymentId, Instant.now(), PaymentStatus.PENDING, PaymentStatus.EXPIRED);
+    
     if(updated == 0) return;
+
+    // Webhook
+    Payment payment = paymentRepository.findById(paymentId).orElseThrow();
+    
+    // Create and dispatch a webhook data to merchant
+    if(payment.getMerchant().getWebhookUrl() != null){
+      webhookService.create(payment, WebhookEventType.PAYMENT_EXPIRED);
+    }
   }
   
 
@@ -187,4 +201,5 @@ public class PaymentService {
 
     return ApiKeyGenerator.sha256(canonical);
   }
+
 }
