@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.devcore.chronova.exception.IdempotencyConflictException;
 import com.devcore.chronova.exception.ResourceNotFoundException;
@@ -107,6 +108,14 @@ public class PaymentService {
 
   }
 
+
+  // Mark payment as expired
+  @Transactional
+  public void expire(Long paymentId){
+    int updated = paymentRepository.markExpired(paymentId, Instant.now(), PaymentStatus.PENDING, PaymentStatus.EXPIRED);
+    if(updated == 0) return;
+  }
+  
 
   /**
    * Find payment by merchant id and payment public id

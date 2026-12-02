@@ -48,7 +48,7 @@ public class CheckoutPageController {
     model.addAttribute("reference", payment.getReference());
     model.addAttribute("description", payment.getDescription());
     model.addAttribute("isPaid", payment.getStatus() == PaymentStatus.SUCCEEDED);
-    model.addAttribute("isExpired", !payment.getExpiresAt().isAfter(Instant.now()));
+    model.addAttribute("isExpired", payment.getStatus() == PaymentStatus.EXPIRED);
 
     return "checkout";
   }

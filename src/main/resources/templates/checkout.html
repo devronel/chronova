@@ -20,7 +20,7 @@
                 <p class="mt-4 text-3xl font-bold tracking-tight text-gray-900" th:text="${amount}"></p>
             </section>
 
-            <form th:if="${!isPaid}">
+            <form th:if="${!isPaid && !isExpired}">
                 <div class="space-y-5">
                     <div>
                         <label for="card-number" class="block text-sm font-medium text-gray-700">Card number</label>
@@ -102,7 +102,6 @@
         const cardAlertError = document.querySelector("#cardAlertError")
 
         paySuccessButton.addEventListener("click", async () => {
-
             cardNumberError.textContent = ""
             cardExpiryError.textContent = ""
             cardCvcError.textContent = ""
@@ -139,11 +138,7 @@
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
 
-                const result = await response.json();
-
-                cardNumberInput.value = ""
-                cardExpiryInput.value = ""
-                cardCvcInput.value = ""
+                window.location.reload();
 
             } catch (error) {
                 console.error("Something went' wrong.");
