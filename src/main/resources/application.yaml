@@ -16,7 +16,7 @@ logging:
       max-history: 7
 spring: 
   application:
-    name: chronova
+    name: pspsim
   config:
     import: optional:file:.env[.properties]
   datasource:
@@ -29,7 +29,7 @@ spring:
       ddl-auto: validate
     properties:
       hibernate: 
-        default_catalog: chronova
+        default_catalog: pspsim
   flyway:
     enabled: true
   thymeleaf:
@@ -49,3 +49,5 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 50MB
+app:
+  app_url: ${APP_URL}
